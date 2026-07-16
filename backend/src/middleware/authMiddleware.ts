@@ -24,8 +24,11 @@ export const requireAuth = async (
     const token = authHeader.split(' ')[1];
 
     // Development Bypassing: Allow mock credentials during local prototyping
-    const isPlaceholderUrl = !process.env.SUPABASE_URL || process.env.SUPABASE_URL.includes('your-project-id') || process.env.SUPABASE_URL.includes('placeholder');
-    if (token === 'mock-supabase-jwt-token-val' || isPlaceholderUrl || process.env.NODE_ENV === 'development') {
+    const supabaseUrl = process.env.SUPABASE_URL || process.env.EXPO_PUBLIC_SUPABASE_URL || '';
+    const isPlaceholderUrl = !supabaseUrl || supabaseUrl.includes('your-project-id') || supabaseUrl.includes('placeholder');
+    const isMockToken = token === 'mock-supabase-jwt-token-val';
+
+    if (isMockToken || isPlaceholderUrl) {
       req.user = {
         id: 'mock-dev-user-12345',
         email: 'developer@antigravityfit.local',
@@ -34,19 +37,39 @@ export const requireAuth = async (
       return;
     }
 
-    const { data: { user }, error } = await supabase.auth.getUser(token);
+    try {
+      const { data: { user }, error } = await supabase.auth.getUser(token);
 
-    if (error || !user) {
-      res.status(401).json({ error: 'Unauthorized: Session invalid or expired' });
-      return;
+      if (error || !user) {
+        if (process.env.NODE_ENV === 'development') {
+          req.user = {
+            id: 'mock-dev-user-12345',
+            email: 'developer@antigravityfit.local',
+          };
+          next();
+          return;
+        }
+        res.status(401).json({ error: 'Unauthorized: Session invalid or expired' });
+        return;
+      }
+
+      req.user = {
+        id: user.id,
+        email: user.email,
+      };
+
+      next();
+    } catch (err) {
+      if (process.env.NODE_ENV === 'development') {
+        req.user = {
+          id: 'mock-dev-user-12345',
+          email: 'developer@antigravityfit.local',
+        };
+        next();
+        return;
+      }
+      throw err;
     }
-
-    req.user = {
-      id: user.id,
-      email: user.email,
-    };
-
-    next();
   } catch (error) {
     console.error('Authentication middleware error:', error);
     res.status(500).json({ error: 'Internal Server Error during verification' });

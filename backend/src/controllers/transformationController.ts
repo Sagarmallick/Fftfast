@@ -3,6 +3,8 @@ import { AuthenticatedRequest } from '../middleware/authMiddleware';
 import { User } from '../models/User';
 import { Transformation } from '../models/Transformation';
 import { GeminiVisionService } from '../services/geminiVisionService';
+import { offlineStore } from '../config/offlineStore';
+import mongoose from 'mongoose';
 
 export class TransformationController {
   /**
@@ -22,7 +24,48 @@ export class TransformationController {
         return;
       }
 
-      const { baselineWeight, baselineBodyFat, injuries, bloodGroup, targetPhysiqueArchetypeId } = req.body;
+      const {
+        baselineWeight,
+        baselineBodyFat,
+        injuries,
+        bloodGroup,
+        targetPhysiqueArchetypeId,
+        age,
+        height,
+        targetWeight,
+        targetBodyFat,
+        journeyStartDate,
+        breakfastTimeRange,
+        lunchTimeRange,
+        workoutTimeRange,
+        dinnerTimeRange,
+      } = req.body;
+
+      if (mongoose.connection.readyState !== 1) {
+        const user = offlineStore.upsertUser(userId, email, {
+          baselineWeight,
+          baselineBodyFat,
+          injuries: injuries || [],
+          bloodGroup,
+          targetPhysiqueArchetypeId: targetPhysiqueArchetypeId || 'lean-athletic',
+          age,
+          height,
+          targetWeight,
+          targetBodyFat,
+          journeyStartDate,
+          breakfastTimeRange,
+          lunchTimeRange,
+          workoutTimeRange,
+          dinnerTimeRange,
+        });
+
+        res.status(200).json({
+          success: true,
+          message: 'Profile configured successfully (offline mode)',
+          data: user,
+        });
+        return;
+      }
 
       // Upsert the user profile
       const user = await User.findOneAndUpdate(
@@ -34,6 +77,15 @@ export class TransformationController {
           injuries: injuries || [],
           bloodGroup,
           targetPhysiqueArchetypeId: targetPhysiqueArchetypeId || 'lean-athletic',
+          age,
+          height,
+          targetWeight,
+          targetBodyFat,
+          journeyStartDate,
+          breakfastTimeRange,
+          lunchTimeRange,
+          workoutTimeRange,
+          dinnerTimeRange,
         },
         { new: true, upsert: true }
       );
@@ -41,6 +93,49 @@ export class TransformationController {
       res.status(200).json({
         success: true,
         message: 'Profile configured successfully',
+        data: user,
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  /**
+   * Retrieves the user profile details
+   */
+  static async getProfile(
+    req: AuthenticatedRequest,
+    res: Response,
+    next: NextFunction
+  ): Promise<void> {
+    try {
+      const userId = req.user?.id;
+      if (!userId) {
+        res.status(401).json({ error: 'Unauthorized: Authentication required' });
+        return;
+      }
+
+      if (mongoose.connection.readyState !== 1) {
+        const user = offlineStore.getUser(userId);
+        if (!user) {
+          res.status(404).json({ error: 'Profile not setup yet (offline mode)' });
+          return;
+        }
+        res.status(200).json({
+          success: true,
+          data: user,
+        });
+        return;
+      }
+
+      const user = await User.findOne({ supabaseId: userId });
+      if (!user) {
+        res.status(404).json({ error: 'Profile not setup yet' });
+        return;
+      }
+
+      res.status(200).json({
+        success: true,
         data: user,
       });
     } catch (error) {
@@ -63,10 +158,23 @@ export class TransformationController {
         return;
       }
 
-      const user = await User.findOne({ supabaseId: userId });
-      if (!user) {
-        res.status(404).json({ error: 'User profile not found. Please setup profile first.' });
-        return;
+      let targetPhysiqueArchetypeId = 'lean-athletic';
+      let injuries: string[] = [];
+
+      if (mongoose.connection.readyState !== 1) {
+        const user = offlineStore.getUser(userId);
+        if (user) {
+          targetPhysiqueArchetypeId = user.targetPhysiqueArchetypeId || 'lean-athletic';
+          injuries = user.injuries || [];
+        }
+      } else {
+        const user = await User.findOne({ supabaseId: userId });
+        if (!user) {
+          res.status(404).json({ error: 'User profile not found. Please setup profile first.' });
+          return;
+        }
+        targetPhysiqueArchetypeId = user.targetPhysiqueArchetypeId;
+        injuries = user.injuries;
       }
 
       const { currentWeight, targetWeight, originalImageUrl } = req.body;
@@ -80,15 +188,34 @@ export class TransformationController {
       const roadmapPlan = await GeminiVisionService.generateTransformationPlan(
         currentWeight,
         targetWeight,
-        user.targetPhysiqueArchetypeId,
-        user.injuries
+        targetPhysiqueArchetypeId,
+        injuries
       );
+
+      if (mongoose.connection.readyState !== 1) {
+        const plan = offlineStore.saveTransformation(userId, {
+          originalImageUrl: originalImageUrl || '',
+          targetPhysiqueArchetypeId,
+          currentWeight,
+          targetWeight,
+          estimatedWeeks: roadmapPlan.estimatedWeeks,
+          dailyMacroTargets: roadmapPlan.dailyMacroTargets,
+          milestones: roadmapPlan.milestones,
+        });
+
+        res.status(201).json({
+          success: true,
+          message: 'Transformation roadmap generated successfully (offline mode)',
+          data: plan,
+        });
+        return;
+      }
 
       // Create new transformation plan log
       const transformation = new Transformation({
         userId,
         originalImageUrl: originalImageUrl || '',
-        targetPhysiqueArchetypeId: user.targetPhysiqueArchetypeId,
+        targetPhysiqueArchetypeId,
         currentWeight,
         targetWeight,
         estimatedWeeks: roadmapPlan.estimatedWeeks,
@@ -123,6 +250,19 @@ export class TransformationController {
         return;
       }
 
+      if (mongoose.connection.readyState !== 1) {
+        const plan = offlineStore.getLatestTransformation(userId);
+        if (!plan) {
+          res.status(404).json({ success: false, error: 'No transformation plan found (offline mode)' });
+          return;
+        }
+        res.status(200).json({
+          success: true,
+          data: plan,
+        });
+        return;
+      }
+
       const plan = await Transformation.findOne({ userId }).sort({ createdAt: -1 });
 
       if (!plan) {
@@ -139,3 +279,4 @@ export class TransformationController {
     }
   }
 }
+
