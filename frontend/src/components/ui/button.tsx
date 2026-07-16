@@ -9,14 +9,14 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        default: 'bg-primary border-primary text-primary-foreground',
-        secondary: 'bg-secondary border-border text-secondary-foreground',
-        outline: 'border-border bg-transparent text-foreground active:bg-secondary/40',
-        destructive: 'bg-destructive border-destructive text-destructive-foreground',
+        default: 'bg-cred-lime border-cred-lime text-black font-black tracking-[0.2em] uppercase text-xs',
+        secondary: 'bg-cred-platinum border-cred-platinum text-black font-black tracking-[0.2em] uppercase text-xs',
+        outline: 'border-white/15 bg-white/5 text-[#fafafa] font-black tracking-[0.2em] uppercase text-xs active:bg-white/10',
+        destructive: 'bg-cred-coral border-cred-coral text-white font-black tracking-[0.2em] uppercase text-xs',
       },
       size: {
         default: 'h-12',
-        sm: 'h-9 px-3',
+        sm: 'h-9 py-1 px-3',
         lg: 'h-14 px-8',
       },
     },
@@ -54,6 +54,10 @@ const Button = React.forwardRef<View, ButtonProps>(
       };
     });
 
+    const loaderColor = variant === 'default' || variant === 'secondary' || !variant
+      ? '#000000'
+      : '#ffffff';
+
     return (
       <Pressable
         ref={ref as any}
@@ -67,7 +71,7 @@ const Button = React.forwardRef<View, ButtonProps>(
           style={[animatedStyle, { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', width: '100%' }]}
         >
           {loading ? (
-            <ActivityIndicator color="currentColor" />
+            <ActivityIndicator color={loaderColor} />
           ) : (
             children as any
           )}

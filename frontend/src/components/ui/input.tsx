@@ -30,11 +30,11 @@ const Input = React.forwardRef<TextInput, InputProps>(
             setIsFocused(false);
             if (onBlur) onBlur(e);
           }}
-          placeholderTextColor="#64748b" // slate-500
+          placeholderTextColor="#8a8a93"
           className={cn(
-            'w-full h-12 rounded-none border border-border/80 bg-input px-4 text-foreground font-sans text-base leading-snug',
-            isFocused && 'border-primary',
-            error && 'border-destructive',
+            'w-full h-12 rounded-none border border-white/10 bg-white/5 px-4 text-[#fafafa] font-sans text-base leading-snug',
+            isFocused && 'border-cred-lime',
+            error && 'border-cred-coral',
             className
           )}
           {...props}

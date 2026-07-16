@@ -1,5 +1,6 @@
 import React from 'react';
 import { View } from 'react-native';
+import { PieChart, Camera, Image } from 'lucide-react-native';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../../../components/ui/card';
 import { Button } from '../../../components/ui/button';
 import { Text } from '../../../components/ui/text';
@@ -22,9 +23,12 @@ export function MealLoggerCardView({
   captureAndUpload,
 }: MealLoggerCardViewProps) {
   return (
-    <Card className="mb-6">
+    <Card glow="coral" className="mb-6">
       <CardHeader>
-        <CardTitle>Nutrition Ledger</CardTitle>
+        <View className="flex-row items-center">
+          <PieChart size={14} color="#fafafa" style={{ marginRight: 6 }} />
+          <CardTitle>Nutrition Ledger</CardTitle>
+        </View>
         <CardDescription>
           Snap a plate snapshot to evaluate nutrient metrics
         </CardDescription>
@@ -53,21 +57,27 @@ export function MealLoggerCardView({
         </View>
 
         {/* Action Blocks */}
-        <View className="flex-row space-x-3">
+        <View className="flex-row gap-3">
           <Button
-            className="flex-1 bg-primary border-primary rounded-none h-12"
+            className="flex-1 rounded-none h-12 flex-row items-center justify-center bg-cred-lime border-cred-lime"
             loading={isLoggingMeal}
             onPress={captureAndUpload}
           >
-            <Text className="text-black font-black tracking-widest uppercase text-xs">📷 Snap Plate</Text>
+            <Camera size={12} color="#000000" style={{ marginRight: 6 }} />
+            <Text className="text-black font-black tracking-widest uppercase text-[10px]">
+              Take Photo
+            </Text>
           </Button>
           <Button
-            className="flex-1 rounded-none h-12"
-            variant="secondary"
+            variant="outline"
+            className="flex-1 rounded-none h-12 flex-row items-center justify-center"
             loading={isLoggingMeal}
             onPress={pickAndUpload}
           >
-            <Text className="text-foreground font-black tracking-widest uppercase text-xs">📁 Upload File</Text>
+            <Image size={12} color="#fafafa" style={{ marginRight: 6 }} />
+            <Text className="text-[#fafafa] font-black tracking-widest uppercase text-[10px]">
+              Gallery
+            </Text>
           </Button>
         </View>
       </CardContent>

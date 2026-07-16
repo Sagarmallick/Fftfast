@@ -1,5 +1,6 @@
 import React from 'react';
 import { View, TouchableOpacity, ActivityIndicator } from 'react-native';
+import { List, Check, CheckSquare, Square } from 'lucide-react-native';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../../../components/ui/card';
 import { Text } from '../../../components/ui/text';
 import { IMealLog, IDailySummary } from '../../../hooks/useLogMeal';
@@ -30,7 +31,7 @@ export function InteractiveConfirmationsView({
 
   if (meals.length === 0) {
     return (
-      <Card className="border-dashed border-border/80">
+      <Card glow="platinum" className="mb-8">
         <CardContent className="py-8 items-center justify-center">
           <Text className="text-muted-foreground text-xs font-black tracking-widest uppercase">
             No entries registered today
@@ -42,9 +43,12 @@ export function InteractiveConfirmationsView({
 
   return (
     <View className="space-y-4">
-      <Text className="font-black text-xs tracking-widest text-muted-foreground uppercase mb-2">
-        Daily Entry Timeline
-      </Text>
+      <View className="flex-row items-center mb-2">
+        <List size={13} color="#fafafa" style={{ marginRight: 6 }} />
+        <Text className="font-black text-xs tracking-widest text-muted-foreground uppercase">
+          Daily Entry Timeline
+        </Text>
+      </View>
 
       {meals.map((meal) => {
         const macros = meal.corrected && meal.userOverriddenMacros ? meal.userOverriddenMacros : meal.estimatedMacros;
@@ -56,7 +60,7 @@ export function InteractiveConfirmationsView({
         };
 
         return (
-          <Card key={meal._id} className="mb-4">
+          <Card key={meal._id} glow="platinum" className="mb-4">
             <CardHeader className="pb-3 border-b border-border/40 mb-3">
               <View className="flex-row justify-between items-center">
                 <View>
@@ -66,7 +70,8 @@ export function InteractiveConfirmationsView({
                   </CardDescription>
                 </View>
                 {meal.corrected && (
-                  <View className="bg-primary/10 border border-primary/30 px-2.5 py-0.5 rounded-none">
+                  <View className="bg-primary/10 border border-primary/30 px-2.5 py-0.5 rounded-none flex-row items-center">
+                    <Check size={10} color="#00e676" style={{ marginRight: 4 }} />
                     <Text className="text-[10px] text-primary font-black tracking-widest uppercase">Adjusted</Text>
                   </View>
                 )}
@@ -101,76 +106,96 @@ export function InteractiveConfirmationsView({
                 <TouchableOpacity
                   onPress={() => toggleFlag(meal, 'brushed_with_ghee')}
                   className={cn(
-                    'px-3 py-2 rounded-none border transition-all duration-150',
+                    'px-3 py-2 rounded-none border transition-all duration-150 flex-row items-center',
                     flags.brushed_with_ghee
                       ? 'bg-primary border-primary'
                       : 'bg-input border-border/80'
                   )}
                 >
+                  {flags.brushed_with_ghee ? (
+                    <CheckSquare size={11} color="#000000" style={{ marginRight: 5 }} />
+                  ) : (
+                    <Square size={11} color="#8a8a93" style={{ marginRight: 5 }} />
+                  )}
                   <Text
                     className={cn(
                       'text-[10px] font-black tracking-wider uppercase',
                       flags.brushed_with_ghee ? 'text-black' : 'text-foreground'
                     )}
                   >
-                    🧈 Ghee/Butter
+                    Ghee/Butter
                   </Text>
                 </TouchableOpacity>
 
                 <TouchableOpacity
                   onPress={() => toggleFlag(meal, 'restaurant_oily')}
                   className={cn(
-                    'px-3 py-2 rounded-none border transition-all duration-150',
+                    'px-3 py-2 rounded-none border transition-all duration-150 flex-row items-center',
                     flags.restaurant_oily
                       ? 'bg-primary border-primary'
                       : 'bg-input border-border/80'
                   )}
                 >
+                  {flags.restaurant_oily ? (
+                    <CheckSquare size={11} color="#000000" style={{ marginRight: 5 }} />
+                  ) : (
+                    <Square size={11} color="#8a8a93" style={{ marginRight: 5 }} />
+                  )}
                   <Text
                     className={cn(
                       'text-[10px] font-black tracking-wider uppercase',
                       flags.restaurant_oily ? 'text-black' : 'text-foreground'
                     )}
                   >
-                    🛢️ Restaurant Oily
+                    Restaurant Oily
                   </Text>
                 </TouchableOpacity>
 
                 <TouchableOpacity
                   onPress={() => toggleFlag(meal, 'large_portion')}
                   className={cn(
-                    'px-3 py-2 rounded-none border transition-all duration-150',
+                    'px-3 py-2 rounded-none border transition-all duration-150 flex-row items-center',
                     flags.large_portion
                       ? 'bg-primary border-primary'
                       : 'bg-input border-border/80'
                   )}
                 >
+                  {flags.large_portion ? (
+                    <CheckSquare size={11} color="#000000" style={{ marginRight: 5 }} />
+                  ) : (
+                    <Square size={11} color="#8a8a93" style={{ marginRight: 5 }} />
+                  )}
                   <Text
                     className={cn(
                       'text-[10px] font-black tracking-wider uppercase',
                       flags.large_portion ? 'text-black' : 'text-foreground'
                     )}
                   >
-                    🍽️ Large Portion
+                    Large Portion
                   </Text>
                 </TouchableOpacity>
 
                 <TouchableOpacity
                   onPress={() => toggleFlag(meal, 'extra_protein')}
                   className={cn(
-                    'px-3 py-2 rounded-none border transition-all duration-150',
+                    'px-3 py-2 rounded-none border transition-all duration-150 flex-row items-center',
                     flags.extra_protein
                       ? 'bg-primary border-primary'
                       : 'bg-input border-border/80'
                   )}
                 >
+                  {flags.extra_protein ? (
+                    <CheckSquare size={11} color="#000000" style={{ marginRight: 5 }} />
+                  ) : (
+                    <Square size={11} color="#8a8a93" style={{ marginRight: 5 }} />
+                  )}
                   <Text
                     className={cn(
                       'text-[10px] font-black tracking-wider uppercase',
                       flags.extra_protein ? 'text-black' : 'text-foreground'
                     )}
                   >
-                    🍗 Extra Protein
+                    Extra Protein
                   </Text>
                 </TouchableOpacity>
               </View>

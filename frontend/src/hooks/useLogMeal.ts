@@ -91,6 +91,22 @@ export function useLogMeal(dateString?: string) {
     },
   });
 
+  // Delete a logged meal
+  const deleteMealMutation = useMutation({
+    mutationFn: async (mealId: string) => {
+      const response = await apiRequest<{ log: IDailySummary }>(
+        '/tracker/meal',
+        'DELETE',
+        { mealId }
+      );
+      return response.data;
+    },
+    onSuccess: (data) => {
+      queryClient.setQueryData(['dailySummary', targetDate], data.log);
+      queryClient.invalidateQueries({ queryKey: ['dailySummary', targetDate] });
+    },
+  });
+
   return {
     dailySummary: dailySummaryQuery.data,
     isLoadingSummary: dailySummaryQuery.isLoading,
@@ -101,5 +117,8 @@ export function useLogMeal(dateString?: string) {
 
     correctMealFlags: correctMealFlagsMutation.mutateAsync,
     isCorrectingMeal: correctMealFlagsMutation.isPending,
+
+    deleteMeal: deleteMealMutation.mutateAsync,
+    isDeletingMeal: deleteMealMutation.isPending,
   };
 }

@@ -1,9 +1,12 @@
 import React from 'react';
-import { View, ScrollView, ActivityIndicator } from 'react-native';
+import { View, ScrollView } from 'react-native';
+import { Info, Activity, ArrowRight, List, Calendar } from 'lucide-react-native';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../../../components/ui/card';
 import { Text } from '../../../components/ui/text';
 import { Button } from '../../../components/ui/button';
 import { ITransformationPlan } from '../../../hooks/useGeneratePlan';
+import { useUserPrefsStore } from '../../../store/useUserPrefsStore';
+import { TransformationChart } from '../components/TransformationChart';
 
 interface RoadmapDashboardViewProps {
   activePlan: ITransformationPlan | null;
@@ -16,12 +19,13 @@ export function RoadmapDashboardView({
   isLoadingActivePlan,
   onRebuildPlan,
 }: RoadmapDashboardViewProps) {
+  const { journeyStartDate } = useUserPrefsStore();
+
   if (isLoadingActivePlan) {
     return (
-      <View className="flex-1 bg-background justify-center items-center">
-        <ActivityIndicator size="small" color="#00e676" />
-        <Text className="mt-4 text-xs font-black tracking-widest uppercase text-muted-foreground">
-          Querying Fitness Ledger...
+      <View className="flex-1 bg-transparent justify-center items-center">
+        <Text className="text-muted-foreground text-xs font-black uppercase tracking-widest">
+          Syncing Body Blueprint...
         </Text>
       </View>
     );
@@ -29,17 +33,18 @@ export function RoadmapDashboardView({
 
   if (!activePlan) {
     return (
-      <View className="flex-1 bg-background justify-center items-center p-6">
-        <Card className="w-full">
-          <CardHeader>
-            <CardTitle>Ledger Offline</CardTitle>
-            <CardDescription>No active transformation roadmap registered.</CardDescription>
-          </CardHeader>
-          <CardContent className="items-center">
-            <Button onPress={onRebuildPlan} className="w-full mt-2 rounded-none">
-              <Text className="text-black font-black tracking-widest uppercase">Begin Assessment</Text>
-            </Button>
-          </CardContent>
+      <View className="flex-1 justify-center p-6 bg-transparent">
+        <Card glow="platinum" className="items-center p-8">
+          <Info size={24} color="#00e676" style={{ marginBottom: 12 }} />
+          <Text className="text-base font-black text-foreground uppercase tracking-widest text-center">
+            No Active Body Ledger
+          </Text>
+          <Text className="text-xs text-muted-foreground text-center uppercase tracking-wide mt-2 mb-6">
+            Configure biometrics to generate your AI body plan
+          </Text>
+          <Button onPress={onRebuildPlan} className="w-full mt-2 rounded-none">
+            <Text className="text-black font-black tracking-widest uppercase">Begin Assessment</Text>
+          </Button>
         </Card>
       </View>
     );
@@ -47,12 +52,34 @@ export function RoadmapDashboardView({
 
   const { dailyMacroTargets, currentWeight, targetWeight, estimatedWeeks, milestones, targetPhysiqueArchetypeId } = activePlan;
 
+  // Calculates chronological date windows matching start date
+  const getWeekRangeString = (weekNum: number) => {
+    try {
+      const baseDate = new Date(journeyStartDate);
+      if (isNaN(baseDate.getTime())) return '';
+
+      const start = new Date(baseDate);
+      start.setDate(baseDate.getDate() + (weekNum - 1) * 7);
+
+      const end = new Date(start);
+      end.setDate(start.getDate() + 6);
+
+      const format = (d: Date) => d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+      return `${format(start)} - ${format(end)}`;
+    } catch {
+      return '';
+    }
+  };
+
   return (
-    <ScrollView className="flex-1 bg-background" contentContainerStyle={{ padding: 20 }}>
+    <ScrollView className="flex-1 bg-transparent" contentContainerStyle={{ padding: 20 }}>
       {/* Target Parameters Card */}
-      <Card className="mb-6">
+      <Card glow="lime" className="mb-6">
         <CardHeader>
-          <CardTitle>System Overview</CardTitle>
+          <View className="flex-row items-center">
+            <Activity size={14} color="#00e676" style={{ marginRight: 6 }} />
+            <CardTitle>System Overview</CardTitle>
+          </View>
           <CardDescription>
             Physique Blueprint delta for {targetPhysiqueArchetypeId}
           </CardDescription>
@@ -63,8 +90,8 @@ export function RoadmapDashboardView({
               <Text className="text-xs text-muted-foreground tracking-widest font-black uppercase">Start</Text>
               <Text className="text-2xl font-black mt-1 text-foreground">{currentWeight} KG</Text>
             </View>
-            <View className="justify-center">
-              <Text className="text-primary font-black tracking-widest uppercase">➔</Text>
+            <View className="justify-center flex-row items-center">
+              <ArrowRight size={16} color="#00e676" style={{ marginHorizontal: 8 }} />
             </View>
             <View className="items-end">
               <Text className="text-xs text-muted-foreground tracking-widest font-black uppercase">Goal</Text>
@@ -97,27 +124,46 @@ export function RoadmapDashboardView({
         </CardContent>
       </Card>
 
+      {/* Transformation Progression Chart */}
+      <View className="mb-6">
+        <TransformationChart activePlan={activePlan} />
+      </View>
+
       {/* Chronological Milestone Timeline */}
-      <Card className="mb-6">
+      <Card glow="violet" className="mb-6">
         <CardHeader>
-          <CardTitle>Timeline checkpoints</CardTitle>
+          <View className="flex-row items-center">
+            <List size={14} color="#fafafa" style={{ marginRight: 6 }} />
+            <CardTitle>Timeline checkpoints</CardTitle>
+          </View>
           <CardDescription>Chronological milestones over {estimatedWeeks} weeks</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
-          {milestones.map((m, index) => (
-            <View key={index} className="flex-row items-center border-l border-primary/40 pl-4 py-2.5 mb-2">
-              {/* Dot marker */}
-              <View className="absolute -left-1.5 w-3 h-3 rounded-full bg-primary border-2 border-background" />
-              
-              <View className="flex-1">
-                <Text className="text-sm font-black tracking-widest text-foreground uppercase">Week {m.week}</Text>
-                <Text className="text-xs text-muted-foreground uppercase font-semibold mt-0.5">{m.focusArea}</Text>
+          {milestones.map((m, index) => {
+            const rangeStr = getWeekRangeString(m.week);
+            return (
+              <View key={index} className="flex-row items-center border-l border-primary/40 pl-4 py-2.5 mb-2">
+                {/* Dot marker */}
+                <View className="absolute -left-1.5 w-3 h-3 rounded-full bg-primary border-2 border-background" />
+                
+                <View className="flex-1">
+                  <Text className="text-sm font-black tracking-widest text-foreground uppercase">Week {m.week}</Text>
+                  {rangeStr ? (
+                    <View className="flex-row items-center mt-0.5">
+                      <Calendar size={10} color="#00cc66" style={{ marginRight: 4 }} />
+                      <Text className="text-[9px] text-[#00cc66] font-black uppercase tracking-wider">
+                        {rangeStr}
+                      </Text>
+                    </View>
+                  ) : null}
+                  <Text className="text-xs text-muted-foreground uppercase font-semibold mt-0.5">{m.focusArea}</Text>
+                </View>
+                <View className="bg-input border border-border/60 px-3 py-1.5 rounded-none">
+                  <Text className="font-black text-primary text-xs tracking-wider uppercase">{m.weightTarget} KG</Text>
+                </View>
               </View>
-              <View className="bg-input border border-border/60 px-3 py-1.5 rounded-none">
-                <Text className="font-black text-primary text-xs tracking-wider uppercase">{m.weightTarget} KG</Text>
-              </View>
-            </View>
-          ))}
+            );
+          })}
         </CardContent>
       </Card>
 

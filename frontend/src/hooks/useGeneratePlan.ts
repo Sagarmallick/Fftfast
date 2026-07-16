@@ -48,6 +48,19 @@ export function useGeneratePlan() {
     },
   });
 
+  // Fetch the user profile settings
+  const userProfileQuery = useQuery<any>({
+    queryKey: ['userProfile'],
+    queryFn: async () => {
+      try {
+        const response = await apiRequest<any>('/transformation/profile');
+        return response.data;
+      } catch (error) {
+        return null;
+      }
+    },
+  });
+
   // Setup user profile settings
   const setupProfileMutation = useMutation({
     mutationFn: async (payload: {
@@ -56,9 +69,21 @@ export function useGeneratePlan() {
       injuries?: string[];
       bloodGroup?: string;
       targetPhysiqueArchetypeId?: string;
+      age?: number;
+      height?: number;
+      targetWeight?: number;
+      targetBodyFat?: number;
+      journeyStartDate?: string;
+      breakfastTimeRange?: string;
+      lunchTimeRange?: string;
+      workoutTimeRange?: string;
+      dinnerTimeRange?: string;
     }) => {
       const response = await apiRequest<any>('/transformation/setup', 'POST', payload);
       return response.data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['userProfile'] });
     },
   });
 
@@ -80,6 +105,10 @@ export function useGeneratePlan() {
     isLoadingActivePlan: activePlanQuery.isLoading,
     isErrorActivePlan: activePlanQuery.isError,
     refetchActivePlan: activePlanQuery.refetch,
+
+    userProfile: userProfileQuery.data,
+    isLoadingProfile: userProfileQuery.isLoading,
+    refetchProfile: userProfileQuery.refetch,
     
     setupProfile: setupProfileMutation.mutateAsync,
     isSettingUpProfile: setupProfileMutation.isPending,
